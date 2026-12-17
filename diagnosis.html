@@ -71,6 +71,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ans{font-size:.92rem;margin:0 0 4px}
 .ans b{color:var(--sub);font-weight:500}
 .hidden{display:none}
+.mx{overflow-x:auto;margin:12px 0}
+.mx table{border-collapse:collapse;width:100%;min-width:560px;font-size:.85rem}
+.mx th,.mx td{border:1px solid var(--line);padding:8px 6px;text-align:center;background:var(--card)}
+.mx th{background:var(--sea-l);font-weight:700}
+.mx th:first-child,.mx td:first-child{text-align:left;position:sticky;left:0;font-weight:700}
+.mx .c1{color:var(--sea-d);font-weight:700}.mx .c2{color:var(--ink)}.mx .c3{color:var(--sub)}.mx .c0{color:var(--sub);opacity:.7}
+.mx span{display:block;font-size:1.1rem;line-height:1.2}
+.legend{font-size:.8rem;color:var(--sub);margin:4px 0}
 </style>
 </head>
 <body>
@@ -294,6 +302,7 @@ async function result(){
   app.innerHTML=`<h2>${MODES[mode].name}の結果</h2>
     <p class="notice">順位付けや投票先の推薦ではありません。候補者の公開情報・本人回答に根拠がある項目だけを照合し、根拠がない項目は「情報不足」と表示します。知事への評価と県議会への評価は、別の項目として分析します。</p>
     <p id="status" class="small">AIが分析中です…（30秒ほどかかることがあります）</p>
+    <div id="mx"></div>
     ${mine}
     <div class="nav"><button class="btn" id="again">もう一度診断する</button></div>`;
   $("#again").onclick=start;
@@ -304,6 +313,9 @@ async function result(){
     const d=await r.json(); if(!d.ok) throw new Error(d.error||"error");
     $("#status").textContent=d.updated?`候補者情報の最終更新：${d.updated}`:"";
     if(d.sample) $("#status").insertAdjacentHTML("afterend",`<p class="notice" style="background:var(--warn-l);border-color:var(--warn)">表示中の候補者は<b>架空のサンプルデータ</b>です。実在の候補者・政党とは関係ありません。</p>`);
+    const order=[...new Set(d.sections.flatMap(s=>(s.candidates||[]).map(c=>c.name)))].sort(()=>Math.random()-.5);
+    d.sections.forEach(s=>{(s.candidates||[]).sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name))});
+    if(order.length) $("#mx").innerHTML=matrix(d.sections,order);
     d.sections.forEach(s=>{
       const box=app.querySelector(`.ai[data-k="${s.key}"]`); if(!box) return;
       box.innerHTML=`<div class="cand"><h3>AIによる整理</h3><p>${esc(s.userView)}</p>
@@ -315,6 +327,19 @@ async function result(){
   }catch(err){
     $("#status").textContent="AI分析を取得できませんでした。時間をおいて、もう一度お試しください。上の回答整理は、そのままお使いいただけます。";
   }
+}
+
+/* 項目ごとの「内容の近さ」。合計・順位は出さない。候補者の並びは表示のたびにランダム */
+const CL={close:["●","共通点が多い","c1"],mixed:["◐","共通点・相違点あり","c2"],far:["○","相違点が多い","c3"],insufficient:["－","情報不足","c0"]};
+const SHORT={governor:"知事の県政運営",whistle:"告発文書問題",assembly:"県議会の対応",member:"議員の活動",priority:"政策の優先順位",local:"地域課題"};
+function matrix(sections,order){
+  const cell=(k,n)=>{const c=((sections.find(s=>s.key===k)||{}).candidates||[]).find(x=>x.name===n)||{};
+    const m=CL[c.status==="matched"?c.closeness:"insufficient"];return `<td class="${m[2]}"><span aria-hidden="true">${m[0]}</span>${m[1]}</td>`};
+  return `<h2>項目ごとの近さ</h2>
+  <div class="mx"><table><thead><tr><th>候補者</th>${Object.keys(TOPICS).map(k=>`<th>${SHORT[k]}</th>`).join("")}</tr></thead>
+  <tbody>${order.map(n=>`<tr><td>${esc(n)}</td>${Object.keys(TOPICS).map(k=>cell(k,n)).join("")}</tr>`).join("")}</tbody></table></div>
+  <p class="legend">●共通点が多い　◐共通点・相違点あり　○相違点が多い　－情報不足</p>
+  <p class="notice">項目ごとの内容の近さです。合計点や順位は出しません。候補者の並びは表示のたびに入れ替わり、優劣や推薦を示すものではありません。「情報不足」は、公開情報・本人回答が確認できていないという意味で、考えが違うという意味ではありません。</p>`;
 }
 start();
 </script>
