@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>政策マッチング診断｜アンカツ＋ 県議選特設</title>
-<meta name="description" content="さくっと診断・じっくり診断。あなたの考えと候補者の公開情報の共通点・相違点を整理します。順位付けや投票先の推薦はしません。">
+<meta name="description" content="さくっと診断・じっくり診断。あなたの考えと候補者の公開情報の共通点・相違点を整理します。結果は参考値であり、投票先の推薦ではありません。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -79,6 +79,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .mx .c1{color:var(--sea-d);font-weight:700}.mx .c2{color:var(--ink)}.mx .c3{color:var(--sub)}.mx .c0{color:var(--sub);opacity:.7}
 .mx span{display:block;font-size:1.1rem;line-height:1.2}
 .legend{font-size:.8rem;color:var(--sub);margin:4px 0}
+.rk td:nth-child(1){width:3.2em;font-weight:700;text-align:center}
+.rk td:nth-child(2){position:static;font-weight:700}
+.meter{display:inline-block;width:90px;height:8px;background:var(--line);border-radius:4px;vertical-align:middle;margin-right:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sea)}
 </style>
 </head>
 <body>
@@ -87,7 +91,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <p class="small">アンカツ＋ 県議選特設ページ（洲本市選挙区）</p>
   <h1>政策マッチング診断</h1>
   <p class="lead">あなたの考えと、候補者の公開情報・本人回答との共通点・相違点を整理します。</p>
-  <p class="notice">候補者の順位付けや投票先の推薦はしません。判断の材料としてお使いください。</p>
+  <p class="notice">結果は参考値であり、投票先の推薦ではありません。判断の材料としてお使いください。</p>
 </header>
 
 <main id="app"></main>
@@ -300,7 +304,7 @@ async function result(){
     const rows=pl.filter(x=>x.topic===k);
     return `<div class="card"><h3>${t}</h3>${rows.length?rows.map(r=>`<p class="ans"><b>${esc(r.question)}</b><br>${r.answer?esc(r.answer):'<span class="small">判断できない・情報不足</span>'}</p>`).join(""):'<p class="small">この診断では質問がありません。</p>'}<div class="ai" data-k="${k}"></div></div>`}).join("");
   app.innerHTML=`<h2>${MODES[mode].name}の結果</h2>
-    <p class="notice">順位付けや投票先の推薦ではありません。候補者の公開情報・本人回答に根拠がある項目だけを照合し、根拠がない項目は「情報不足」と表示します。知事への評価と県議会への評価は、別の項目として分析します。</p>
+    <p class="notice">参考値であり、投票先の推薦ではありません。候補者の公開情報・本人回答に根拠がある項目だけを照合し、根拠がない項目は「情報不足」と表示します。知事への評価と県議会への評価は、別の項目として分析します。</p>
     <p id="status" class="small">AIが分析中です…（30秒ほどかかることがあります）</p>
     <div id="mx"></div>
     ${mine}
@@ -308,14 +312,15 @@ async function result(){
   $("#again").onclick=start;
   if(!GAS_URL){$("#status").textContent="AI分析は未設定です。あなたの回答の整理のみ表示しています。";return}
   try{
+    let cd=null; try{const cr=await fetch("candidates.json?t="+Date.now()); if(cr.ok) cd=await cr.json()}catch(e){}
     const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify({action:"analyzeDiagnosis",mode,answers:pl,memo})});
+      body:JSON.stringify({action:"analyzeDiagnosis",mode,answers:pl,memo,candidates:cd})});
     const d=await r.json(); if(!d.ok) throw new Error(d.error||"error");
     $("#status").textContent=d.updated?`候補者情報の最終更新：${d.updated}`:"";
     if(d.sample) $("#status").insertAdjacentHTML("afterend",`<p class="notice" style="background:var(--warn-l);border-color:var(--warn)">表示中の候補者は<b>架空のサンプルデータ</b>です。実在の候補者・政党とは関係ありません。</p>`);
     const order=[...new Set(d.sections.flatMap(s=>(s.candidates||[]).map(c=>c.name)))].sort(()=>Math.random()-.5);
     d.sections.forEach(s=>{(s.candidates||[]).sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name))});
-    if(order.length) $("#mx").innerHTML=matrix(d.sections,order);
+    if(order.length) $("#mx").innerHTML=scoreboard(d.sections,order,pl)+matrix(d.sections,order);
     d.sections.forEach(s=>{
       const box=app.querySelector(`.ai[data-k="${s.key}"]`); if(!box) return;
       box.innerHTML=`<div class="cand"><h3>AIによる整理</h3><p>${esc(s.userView)}</p>
@@ -339,7 +344,34 @@ function matrix(sections,order){
   <div class="mx"><table><thead><tr><th>候補者</th>${Object.keys(TOPICS).map(k=>`<th>${SHORT[k]}</th>`).join("")}</tr></thead>
   <tbody>${order.map(n=>`<tr><td>${esc(n)}</td>${Object.keys(TOPICS).map(k=>cell(k,n)).join("")}</tr>`).join("")}</tbody></table></div>
   <p class="legend">●共通点が多い　◐共通点・相違点あり　○相違点が多い　－情報不足</p>
-  <p class="notice">項目ごとの内容の近さです。合計点や順位は出しません。候補者の並びは表示のたびに入れ替わり、優劣や推薦を示すものではありません。「情報不足」は、公開情報・本人回答が確認できていないという意味で、考えが違うという意味ではありません。</p>`;
+  <p class="notice">この表は項目ごとの内容の近さです。候補者の並びは表示のたびに入れ替わります。「情報不足」は、公開情報・本人回答が確認できていないという意味で、考えが違うという意味ではありません。</p>`;
+}
+
+/* 一致度と順位：画面側で計算（AIは点数を出さない）。情報不足は0点にせず、計算から除く */
+const PTS={close:100,mixed:50,far:0}, MIN_TOPICS=3;
+function scoreboard(sections,order,pl){
+  const elig=Object.keys(TOPICS).filter(k=>pl.some(x=>x.topic===k&&x.answer));
+  const rows=order.map(n=>{let pts=0,m=0;
+    elig.forEach(k=>{const c=((sections.find(s=>s.key===k)||{}).candidates||[]).find(x=>x.name===n);
+      if(c&&c.status==="matched"){m++;pts+=PTS[c.closeness]??50}});
+    return {n,m,score:m?Math.round(pts/m):null}});
+  let body="";
+  if(elig.length<MIN_TOPICS){
+    body=`<p class="notice">答えられた項目が${MIN_TOPICS}項目に満たないため、順位は表示できません。</p>`;
+  }else{
+    const ranked=rows.filter(r=>r.m>=MIN_TOPICS).sort((a,b)=>b.score-a.score||b.m-a.m);
+    let rank=0,prev=null;ranked.forEach((r,i)=>{if(r.score!==prev){rank=i+1;prev=r.score}r.rank=rank});
+    const rest=rows.filter(r=>r.m<MIN_TOPICS);
+    body=`<div class="mx"><table class="rk"><thead><tr><th>順位</th><th>候補者</th><th>一致度</th><th>照合できた項目</th></tr></thead><tbody>
+      ${ranked.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.n)}</td><td><span class="meter"><i style="width:${r.score}%"></i></span><b>${r.score}%</b></td><td>${r.m} / ${elig.length}</td></tr>`).join("")}
+      ${rest.map(r=>`<tr><td>－</td><td>${esc(r.n)}</td><td class="small">順位なし</td><td>${r.m} / ${elig.length}<br><span class="small">照合が${MIN_TOPICS}項目未満</span></td></tr>`).join("")}
+      </tbody></table></div>`;
+  }
+  return `<h2>一致度と順位</h2>${body}
+  <details class="help"><summary>計算方法と注意</summary>
+    <p>あなたが答えた項目のうち、候補者の公開情報・本人回答で照合できた項目だけを使います。項目ごとに「共通点が多い＝100点」「共通点・相違点あり＝50点」「相違点が多い＝0点」とし、その平均を一致度としています。項目の重みはすべて同じです。</p>
+    <p>情報不足の項目は、0点ではなく計算から除きます。照合できた項目が${MIN_TOPICS}項目に満たない候補者は、順位をつけません。</p>
+    <p>候補者が公開している情報の量には差があり、点数はAIによる読み取りに基づくため、誤りを含むことがあります。数字だけで判断せず、各項目の「根拠」と出典もご覧ください。</p></details>`;
 }
 start();
 </script>
