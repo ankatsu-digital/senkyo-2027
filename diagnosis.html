@@ -83,6 +83,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .rk td:nth-child(2){position:static;font-weight:700}
 .meter{display:inline-block;width:90px;height:8px;background:var(--line);border-radius:4px;vertical-align:middle;margin-right:6px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--sea)}
+.mx small{display:block;font-size:.7rem;color:var(--sub);font-weight:400}
+.cmp td:first-child{position:static;font-weight:400;min-width:11em;text-align:left;font-size:.8rem}
+.cmp{min-width:480px}
 </style>
 </head>
 <body>
@@ -298,69 +301,55 @@ function payload(){
 }
 
 /* ===== 画面：結果 ===== */
-async function result(){
-  const pl=payload();
-  const mine=Object.entries(TOPICS).map(([k,t])=>{
-    const rows=pl.filter(x=>x.topic===k);
-    return `<div class="card"><h3>${t}</h3>${rows.length?rows.map(r=>`<p class="ans"><b>${esc(r.question)}</b><br>${r.answer?esc(r.answer):'<span class="small">判断できない・情報不足</span>'}</p>`).join(""):'<p class="small">この診断では質問がありません。</p>'}<div class="ai" data-k="${k}"></div></div>`}).join("");
-  app.innerHTML=`<h2>${MODES[mode].name}の結果</h2>
-    <p class="notice">参考値であり、投票先の推薦ではありません。候補者の公開情報・本人回答に根拠がある項目だけを照合し、根拠がない項目は「情報不足」と表示します。知事への評価と県議会への評価は、別の項目として分析します。</p>
-    <p id="status" class="small">AIが分析中です…（30秒ほどかかることがあります）</p>
-    <div id="mx"></div>
-    ${mine}
-    <div class="nav"><button class="btn" id="again">もう一度診断する</button></div>`;
-  $("#again").onclick=start;
-  if(!GAS_URL){$("#status").textContent="AI分析は未設定です。あなたの回答の整理のみ表示しています。";return}
-  try{
-    let cd=null; try{const cr=await fetch("candidates.json?t="+Date.now()); if(cr.ok) cd=await cr.json()}catch(e){}
-    const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify({action:"analyzeDiagnosis",mode,answers:pl,memo,candidates:cd})});
-    const d=await r.json(); if(!d.ok) throw new Error(d.error||"error");
-    $("#status").textContent=d.updated?`候補者情報の最終更新：${d.updated}`:"";
-    if(d.sample) $("#status").insertAdjacentHTML("afterend",`<p class="notice" style="background:var(--warn-l);border-color:var(--warn)">表示中の候補者は<b>架空のサンプルデータ</b>です。実在の候補者・政党とは関係ありません。</p>`);
-    const order=[...new Set(d.sections.flatMap(s=>(s.candidates||[]).map(c=>c.name)))].sort(()=>Math.random()-.5);
-    d.sections.forEach(s=>{(s.candidates||[]).sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name))});
-    if(order.length) $("#mx").innerHTML=scoreboard(d.sections,order,pl)+matrix(d.sections,order);
-    d.sections.forEach(s=>{
-      const box=app.querySelector(`.ai[data-k="${s.key}"]`); if(!box) return;
-      box.innerHTML=`<div class="cand"><h3>AIによる整理</h3><p>${esc(s.userView)}</p>
-        ${(s.candidates||[]).map(c=>`<div class="cand"><b>${esc(c.name)}</b>
-          <span class="tag ${c.status==="matched"?"ok":"ng"}">${c.status==="matched"?"照合できた":"情報不足"}</span>
-          ${c.status==="matched"?`<dl><dt>共通点</dt><dd>${esc(c.common||"—")}</dd><dt>相違点</dt><dd>${esc(c.different||"—")}</dd><dt>根拠</dt><dd class="small">${esc(c.basis)}</dd></dl>`:`<p class="small">この項目について、公開情報・本人回答が確認できていません。</p>`}</div>`).join("")}</div>`;
-    });
-    if(d.note) app.insertAdjacentHTML("beforeend",`<p class="small">${esc(d.note)}</p>`);
-  }catch(err){
-    $("#status").textContent="AI分析を取得できませんでした。時間をおいて、もう一度お試しください。上の回答整理は、そのままお使いいただけます。";
-  }
-}
-
-/* 項目ごとの「内容の近さ」。合計・順位は出さない。候補者の並びは表示のたびにランダム */
+/* さくっと診断の質問は、候補者が答えるじっくり診断の質問と同じ内容のものに対応づける */
+const ALIAS={q1:"d1",q3:"d6",q4:"d7",q5:"d10",q6:"d13",q7:"d14"};
 const CL={close:["●","共通点が多い","c1"],mixed:["◐","共通点・相違点あり","c2"],far:["○","相違点が多い","c3"],insufficient:["－","情報不足","c0"]};
 const SHORT={governor:"知事の県政運営",whistle:"告発文書問題",assembly:"県議会の対応",member:"議員の活動",priority:"政策の優先順位",local:"地域課題"};
-function matrix(sections,order){
-  const cell=(k,n)=>{const c=((sections.find(s=>s.key===k)||{}).candidates||[]).find(x=>x.name===n)||{};
-    const m=CL[c.status==="matched"?c.closeness:"insufficient"];return `<td class="${m[2]}"><span aria-hidden="true">${m[0]}</span>${m[1]}</td>`};
-  return `<h2>項目ごとの近さ</h2>
-  <div class="mx"><table><thead><tr><th>候補者</th>${Object.keys(TOPICS).map(k=>`<th>${SHORT[k]}</th>`).join("")}</tr></thead>
-  <tbody>${order.map(n=>`<tr><td>${esc(n)}</td>${Object.keys(TOPICS).map(k=>cell(k,n)).join("")}</tr>`).join("")}</tbody></table></div>
-  <p class="legend">●共通点が多い　◐共通点・相違点あり　○相違点が多い　－情報不足</p>
-  <p class="notice">この表は項目ごとの内容の近さです。候補者の並びは表示のたびに入れ替わります。「情報不足」は、公開情報・本人回答が確認できていないという意味で、考えが違うという意味ではありません。</p>`;
-}
-
-/* 一致度と順位：画面側で計算（AIは点数を出さない）。情報不足は0点にせず、計算から除く */
 const PTS={close:100,mixed:50,far:0}, MIN_TOPICS=3;
-function scoreboard(sections,order,pl){
-  const elig=Object.keys(TOPICS).filter(k=>pl.some(x=>x.topic===k&&x.answer));
-  const rows=order.map(n=>{let pts=0,m=0;
-    elig.forEach(k=>{const c=((sections.find(s=>s.key===k)||{}).candidates||[]).find(x=>x.name===n);
-      if(c&&c.status==="matched"){m++;pts+=PTS[c.closeness]??50}});
-    return {n,m,score:m?Math.round(pts/m):null}});
+const cat=s=>s>=70?"close":s>=35?"mixed":"far";
+
+/* --- 候補者本人の回答との直接比較（AI不要・画面側で計算） --- */
+function userVal(q){const a=ans[q.id]; if(!a||a.unk) return null;
+  if(q.type==="scale") return a.v?q.labels.indexOf(a.v)+1:null;
+  if(q.type==="multi") return (a.v&&a.v.length)?a.v:null;
+  return a.v||null}
+function candVal(c,q){const a=c.answers||{}; let v=a[q.id]; if(v===undefined&&ALIAS[q.id]) v=a[ALIAS[q.id]];
+  return (v===undefined||v===null||v==="unknown")?null:v}
+function sim(q,u,c){ if(u==null||c==null) return null;
+  if(q.type==="scale"){const n=Number(c); return (n>=1&&n<=5)?1-Math.abs(u-n)/4:null}
+  if(q.type==="multi"){const U=new Set(u),C=new Set(Array.isArray(c)?c:[c]);
+    const i=[...U].filter(x=>C.has(x)).length, n=new Set([...U,...C]).size; return n?i/n:null}
+  return u===(Array.isArray(c)?c[0]:c)?1:0}
+const showU=(q,u)=>u==null?"判断できない・情報不足":q.type==="scale"?q.labels[u-1]:Array.isArray(u)?u.join("、"):u;
+const showC=(q,c)=>c==null?"回答なし・情報不足":q.type==="scale"?(q.labels[Number(c)-1]||"—"):Array.isArray(c)?c.join("、"):c;
+function compareAnswers(cands){
+  const out={};
+  cands.forEach(c=>{const t={},rows=[];
+    Q[mode].forEach(q=>{const u=userVal(q),cv=candVal(c,q),s=sim(q,u,cv);
+      rows.push({q,u,c:cv,s}); if(s!=null)(t[q.topic]=t[q.topic]||[]).push(s)});
+    const sc={}; Object.keys(t).forEach(k=>sc[k]=Math.round(t[k].reduce((x,y)=>x+y,0)/t[k].length*100));
+    out[c.name]={sc,rows}});
+  return out}
+/* 本人回答があればそれを優先。なければ、公開情報のAI読み取りを使う */
+function merge(names,det,ai,elig){
+  const cmp={};
+  names.forEach(n=>{cmp[n]={}; elig.forEach(k=>{
+    const sc=det[n]&&det[n].sc[k];
+    if(sc!=null){cmp[n][k]={score:sc,src:"本人回答"};return}
+    const c=ai&&((ai.find(x=>x.key===k)||{}).candidates||[]).find(x=>x.name===n);
+    cmp[n][k]=(c&&c.status==="matched")?{score:PTS[c.closeness]??50,src:"公開情報"}:null})});
+  return cmp}
+
+/* --- 表示 --- */
+function scoreboard(cmp,order,elig){
+  const rows=order.map(n=>{const v=elig.map(k=>cmp[n][k]).filter(Boolean);
+    return {n,m:v.length,score:v.length?Math.round(v.reduce((a,x)=>a+x.score,0)/v.length):null}});
   let body="";
   if(elig.length<MIN_TOPICS){
     body=`<p class="notice">答えられた項目が${MIN_TOPICS}項目に満たないため、順位は表示できません。</p>`;
   }else{
     const ranked=rows.filter(r=>r.m>=MIN_TOPICS).sort((a,b)=>b.score-a.score||b.m-a.m);
-    let rank=0,prev=null;ranked.forEach((r,i)=>{if(r.score!==prev){rank=i+1;prev=r.score}r.rank=rank});
+    let rank=0,prev=null; ranked.forEach((r,i)=>{if(r.score!==prev){rank=i+1;prev=r.score}r.rank=rank});
     const rest=rows.filter(r=>r.m<MIN_TOPICS);
     body=`<div class="mx"><table class="rk"><thead><tr><th>順位</th><th>候補者</th><th>一致度</th><th>照合できた項目</th></tr></thead><tbody>
       ${ranked.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.n)}</td><td><span class="meter"><i style="width:${r.score}%"></i></span><b>${r.score}%</b></td><td>${r.m} / ${elig.length}</td></tr>`).join("")}
@@ -369,9 +358,67 @@ function scoreboard(sections,order,pl){
   }
   return `<h2>一致度と順位</h2>${body}
   <details class="help"><summary>計算方法と注意</summary>
-    <p>あなたが答えた項目のうち、候補者の公開情報・本人回答で照合できた項目だけを使います。項目ごとに「共通点が多い＝100点」「共通点・相違点あり＝50点」「相違点が多い＝0点」とし、その平均を一致度としています。項目の重みはすべて同じです。</p>
-    <p>情報不足の項目は、0点ではなく計算から除きます。照合できた項目が${MIN_TOPICS}項目に満たない候補者は、順位をつけません。</p>
-    <p>候補者が公開している情報の量には差があり、点数はAIによる読み取りに基づくため、誤りを含むことがあります。数字だけで判断せず、各項目の「根拠」と出典もご覧ください。</p></details>`;
+    <p>あなたが答えた項目のうち、候補者の回答・公開情報で照合できた項目だけを使います。</p>
+    <p><b>本人回答がある項目</b>：同じ質問への回答を直接比べます。5段階は差が小さいほど近く、選択式は同じ選択肢なら100点・違えば0点、複数選択は重なり具合で点数をつけます。<br><b>本人回答がない項目</b>：公開情報をAIが読み取り、共通点が多い＝100点、共通点・相違点あり＝50点、相違点が多い＝0点とします。</p>
+    <p>項目ごとの点数の平均が一致度です。項目の重みはすべて同じです。情報不足の項目は0点ではなく、計算から除きます。照合できた項目が${MIN_TOPICS}項目に満たない候補者は、順位をつけません。</p>
+    <p>数字だけで判断せず、下の「質問ごとの回答の比較」と、各項目の根拠・出典もご覧ください。</p></details>`}
+function matrix(cmp,order,elig){
+  const cell=(k,n)=>{ if(!elig.includes(k)) return `<td class="c0">質問なし</td>`;
+    const x=cmp[n][k], m=CL[x?cat(x.score):"insufficient"];
+    return `<td class="${m[2]}"><span aria-hidden="true">${m[0]}</span>${m[1]}${x?`<small>${x.src}</small>`:""}</td>`};
+  return `<h2>項目ごとの近さ</h2>
+  <div class="mx"><table><thead><tr><th>候補者</th>${Object.keys(TOPICS).map(k=>`<th>${SHORT[k]}</th>`).join("")}</tr></thead>
+  <tbody>${order.map(n=>`<tr><td>${esc(n)}</td>${Object.keys(TOPICS).map(k=>cell(k,n)).join("")}</tr>`).join("")}</tbody></table></div>
+  <p class="legend">●共通点が多い　◐共通点・相違点あり　○相違点が多い　－情報不足</p>
+  <p class="notice">この表は項目ごとの内容の近さです。候補者の並びは表示のたびに入れ替わります。</p>`}
+function detailCards(det,order,cands){
+  return `<h2>質問ごとの回答の比較</h2>`+order.map(n=>{
+    const rows=det[n].rows, cd=cands.find(c=>c.name===n)||{}, any=rows.some(r=>r.c!=null);
+    const notes=rows.filter(r=>cd.notes&&cd.notes[r.q.id]).map(r=>`<p class="small"><b>候補者の補足（${esc(r.q.q)}）</b><br>${esc(cd.notes[r.q.id])}</p>`).join("");
+    return `<details class="bg"><summary>${esc(n)}</summary>${any?`<div class="mx"><table class="cmp"><thead><tr><th>質問</th><th>あなた</th><th>候補者</th><th>近さ</th></tr></thead><tbody>
+      ${rows.map(r=>{const m=CL[r.s==null?"insufficient":cat(r.s*100)];return `<tr><td>${esc(r.q.q)}</td><td>${esc(showU(r.q,r.u))}</td><td>${esc(showC(r.q,r.c))}</td><td class="${m[2]}">${m[0]}</td></tr>`}).join("")}
+      </tbody></table></div>`:`<p class="small">この候補者の、質問への回答はまだ登録されていません。</p>`}${notes}</details>`}).join("")}
+
+async function result(){
+  const pl=payload();
+  const elig=Object.keys(TOPICS).filter(k=>pl.some(x=>x.topic===k&&x.answer));
+  let cd=null; try{const cr=await fetch("candidates.json?t="+Date.now()); if(cr.ok) cd=await cr.json()}catch(e){}
+  const cands=(cd&&cd.candidates)||[];
+  const order=cands.map(c=>c.name).sort(()=>Math.random()-.5);
+  const det=compareAnswers(cands);
+  const mine=Object.entries(TOPICS).map(([k,t])=>{
+    const rows=pl.filter(x=>x.topic===k);
+    return `<div class="card"><h3>${t}</h3>${rows.length?rows.map(r=>`<p class="ans"><b>${esc(r.question)}</b><br>${r.answer?esc(r.answer):'<span class="small">判断できない・情報不足</span>'}</p>`).join(""):'<p class="small">この診断では質問がありません。</p>'}<div class="ai" data-k="${k}"></div></div>`}).join("");
+  app.innerHTML=`<h2>${MODES[mode].name}の結果</h2>
+    <p class="notice">参考値であり、投票先の推薦ではありません。候補者本人が同じ質問に答えている場合はその回答を直接比べ、ない項目は公開情報に根拠があるものだけを照合します。根拠がない項目は「情報不足」と表示します。知事への評価と県議会への評価は、別の項目として扱います。</p>
+    ${cd&&cd.sample?`<p class="notice" style="background:var(--warn-l);border-color:var(--warn)">表示中の候補者は<b>架空のサンプルデータ</b>です。実在の候補者・政党とは関係ありません。</p>`:""}
+    <p id="status" class="small">${GAS_URL?"AIが分析中です…（30秒ほどかかることがあります）":"AI分析は未設定です。候補者本人の回答との比較のみ表示しています。"}</p>
+    <div id="mx"></div>
+    ${order.length?detailCards(det,order,cands):`<p class="small">候補者のデータがまだ登録されていません。</p>`}
+    <h2>あなたの回答の整理</h2>${mine}
+    <div class="nav"><button class="btn" id="again">もう一度診断する</button></div>`;
+  $("#again").onclick=start;
+  const draw=ai=>{ if(order.length) $("#mx").innerHTML=scoreboard(merge(order,det,ai,elig),order,elig)+matrix(merge(order,det,ai,elig),order,elig) };
+  draw(null);
+  if(!GAS_URL) return;
+  try{
+    const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({action:"analyzeDiagnosis",mode,answers:pl,memo,candidates:cd})});
+    const d=await r.json(); if(!d.ok) throw new Error(d.error||"error");
+    d.sections.forEach(s=>(s.candidates||[]).sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)));
+    draw(d.sections);
+    $("#status").textContent=(cd&&cd.updated)?`候補者情報の最終更新：${cd.updated}`:"";
+    d.sections.forEach(s=>{
+      const box=app.querySelector(`.ai[data-k="${s.key}"]`); if(!box) return;
+      box.innerHTML=`<div class="cand"><h3>AIによる整理</h3><p>${esc(s.userView)}</p>
+        ${(s.candidates||[]).map(c=>`<div class="cand"><b>${esc(c.name)}</b>
+          <span class="tag ${c.status==="matched"?"ok":"ng"}">${c.status==="matched"?"公開情報と照合できた":"公開情報は情報不足"}</span>
+          ${c.status==="matched"?`<dl><dt>共通点</dt><dd>${esc(c.common||"—")}</dd><dt>相違点</dt><dd>${esc(c.different||"—")}</dd><dt>根拠</dt><dd class="small">${esc(c.basis)}</dd></dl>`:`<p class="small">この項目について、公開情報が確認できていません。</p>`}</div>`).join("")}</div>`;
+    });
+    if(d.note) app.insertAdjacentHTML("beforeend",`<p class="small">${esc(d.note)}</p>`);
+  }catch(err){
+    $("#status").textContent="AI分析は使えませんでした。候補者本人の回答との比較は、そのまま表示しています。時間をおくと、AIの整理も見られることがあります。";
+  }
 }
 start();
 </script>
