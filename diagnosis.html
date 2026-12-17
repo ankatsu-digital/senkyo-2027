@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>政策マッチング診断｜アンカツ＋ 県議選特設</title>
+<meta name="description" content="さくっと診断・じっくり診断。あなたの考えと候補者の公開情報の共通点・相違点を整理します。順位付けや投票先の推薦はしません。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14304d;--sub:#5a6b7b;--bg:#f3f6f8;--card:#fff;--line:#d5dee5;--sea:#1b7a8c;--sea-d:#13596a;--sea-l:#e1f1f4;--warn:#b4472b;--warn-l:#fbeae4;--r:10px}
+@media(prefers-color-scheme:dark){:root{--ink:#e6eef5;--sub:#9fb0be;--bg:#0f1c28;--card:#172837;--line:#2c4154;--sea:#4fb6c8;--sea-d:#7fd0df;--sea-l:#16363f;--warn:#f0906f;--warn-l:#3a2118}}
+*{box-sizing:border-box}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;line-height:1.8;font-size:16px}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:1.5rem;margin:8px 0 4px;line-height:1.4}
+h2{font-size:1.15rem;margin:28px 0 10px}
+h3{font-size:1rem;margin:0 0 6px}
+p{margin:0 0 10px}
+.lead{color:var(--sub);font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0}
+.notice{border-left:4px solid var(--sea);background:var(--sea-l);padding:10px 14px;border-radius:0 var(--r) var(--r) 0;font-size:.9rem}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.modes{display:grid;gap:12px;margin:16px 0}
+.mode{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:16px}
+.mode:hover{border-color:var(--sea)}
+.mode b{display:block;font-size:1.1rem}
+.mode span{color:var(--sub);font-size:.9rem}
+details.bg{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:4px 16px;margin:12px 0}
+details.bg summary{cursor:pointer;font-weight:700;padding:10px 0}
+.tl{margin:0 0 12px;padding:0;list-style:none;border-left:2px solid var(--line)}
+.tl li{padding:0 0 10px 14px;position:relative;font-size:.92rem}
+.tl li::before{content:"";position:absolute;left:-6px;top:.7em;width:10px;height:10px;border-radius:50%;background:var(--sea)}
+.tl b{display:block;color:var(--sea-d);font-size:.85rem}
+.two{display:grid;gap:10px;margin:8px 0 12px}
+@media(min-width:600px){.two{grid-template-columns:1fr 1fr}}
+.two div{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:.9rem}
+.small{font-size:.82rem;color:var(--sub)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--sea);transition:width .25s}
+.who{display:inline-block;font-size:.78rem;font-weight:700;padding:1px 10px;border-radius:99px;background:var(--sea-l);color:var(--sea-d);margin-bottom:6px}
+.q{font-size:1.15rem;font-weight:700;line-height:1.6;margin:0 0 8px}
+.help{background:var(--sea-l);border-radius:var(--r);padding:8px 12px;font-size:.88rem;margin:0 0 12px}
+.help summary{cursor:pointer;font-weight:700;color:var(--sea-d)}
+.help p{margin:6px 0 0}
+.opts{display:grid;gap:8px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:10px 14px;min-height:48px}
+.opt:hover{border-color:var(--sea)}
+.opt[aria-pressed=true]{border-color:var(--sea);background:var(--sea-l);font-weight:700}
+.opt small{display:block;font-weight:400;color:var(--sub);font-size:.82rem;line-height:1.5}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.scale .opt{text-align:center;padding:10px 2px;font-size:.78rem;line-height:1.35}
+.scale .opt b{display:block;font-size:1.2rem}
+.opt.unk{border-style:dashed;color:var(--sub)}
+textarea,input[type=text]{width:100%;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:10px;margin-top:8px}
+.nav{display:flex;gap:10px;margin-top:20px}
+.btn{flex:1;border:0;border-radius:var(--r);padding:12px;font-weight:700;background:var(--sea);color:#fff;min-height:48px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);flex:0 0 100px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.term{border:0;background:none;padding:0;font:inherit;color:var(--sea-d);border-bottom:2px dotted var(--sea);cursor:help}
+dialog{border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);max-width:520px;width:calc(100% - 32px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:0 8px;border-radius:99px;margin-right:6px}
+.tag.ok{background:var(--sea-l);color:var(--sea-d)}
+.tag.ng{background:var(--warn-l);color:var(--warn)}
+.cand{border-top:1px solid var(--line);padding:10px 0;font-size:.92rem}
+.cand dl{margin:6px 0 0}.cand dt{font-weight:700;font-size:.82rem;color:var(--sub)}.cand dd{margin:0 0 6px}
+.ans{font-size:.92rem;margin:0 0 4px}
+.ans b{color:var(--sub);font-weight:500}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="small">アンカツ＋ 県議選特設ページ（洲本市選挙区）</p>
+  <h1>政策マッチング診断</h1>
+  <p class="lead">あなたの考えと、候補者の公開情報・本人回答との共通点・相違点を整理します。</p>
+  <p class="notice">候補者の順位付けや投票先の推薦はしません。判断の材料としてお使いください。</p>
+</header>
+
+<main id="app"></main>
+</div>
+<dialog id="dlg"><h3 id="dlgT"></h3><p id="dlgB"></p><form method="dialog"><button class="btn" style="width:100%">閉じる</button></form></dialog>
+
+<script>
+/* ===== 設定 ===== */
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyDE9ncDxLxluxBZkQ5-9hwUL5Hp4K7wtpWqbHQAvSAyOkPI5kfAtYdvyng670gZaku/exec";
+const BG_UPDATED = "2026年12月"; // 背景解説の最終確認時点
+
+/* ===== 用語解説（質問文中の語は自動で「？」リンクになる） ===== */
+const GLOSSARY = {
+ "告発文書問題":"2024年3月、当時の西播磨県民局長だった男性が、斎藤知事のパワハラ疑惑など7項目を挙げた文書を関係者に送った問題です。県は公益通報の対象外と判断して内部調査を行い、元局長を懲戒処分としました。その後、県議会の百条委員会や第三者委員会が調べました。",
+ "百条委員会":"地方自治法第100条に基づき、議会が作る調査委員会です。証人を呼んで尋ねたり、記録の提出を求めたりする強い権限があり、正当な理由なく拒むと罰則があります。",
+ "第三者調査委員会":"県が、弁護士など県庁の外の専門家に依頼して作る調査組織です。県の関係者ではない立場で事実を調べ、評価します。",
+ "第三者委員会":"県が、弁護士など県庁の外の専門家に依頼して作る調査組織です。県の関係者ではない立場で事実を調べ、評価します。",
+ "公益通報者保護法":"組織の不正を内部から通報した人が、解雇や処分などの不利益を受けないよう守る法律です。",
+ "不信任決議":"議会が知事に「信任しない」と議決することです。県議会では、議員の3分の2以上が出席し、その4分の3以上が賛成すると可決されます。可決後、知事は10日以内に議会を解散しなければ失職します。",
+ "失職":"知事が辞職の意思表示をしないまま、法律の定めにより職を失うことです。",
+ "内部統制":"組織の中で、不正やミスを防ぎ、仕事を適正に進めるための仕組みやルールのことです。",
+ "ガバナンス":"組織を適切に運営・管理し、チェックする仕組みのことです。",
+ "説明責任":"行政が、自分たちの判断や行動の理由を、県民にわかるように説明する責任のことです。",
+ "パワハラ":"職場での優位な立場を使い、業務上必要な範囲を超えて相手に苦痛を与える言動のことです。",
+ "チェック機能":"議会が知事や県の仕事を監視し、おかしな点を指摘・是正させる役割のことです。",
+ "行財政改革":"県の組織・事業・予算を見直し、無駄を減らして財政を立て直す取り組みです。",
+ "懲戒処分":"職員の規律違反などに対する処分です。重い順に、免職・停職・減給・戒告があります。",
+ "陳情":"住民や団体が、議員や議会に対して要望を伝え、実現を求めることです。"
+};
+const TERMS = Object.keys(GLOSSARY).sort((a,b)=>b.length-a.length);
+
+/* ===== 選択肢（説明つき） ===== */
+const POLICIES = [
+ {v:"行財政改革",h:"県の事業や組織、予算を見直して無駄を減らし、財政を立て直す取り組み"},
+ {v:"子育て・教育支援",h:"保育・学校給食・授業料などの負担軽減、学びの環境づくり"},
+ {v:"医療・福祉",h:"病院や救急の体制、高齢者・障害のある人への支援"},
+ {v:"産業・雇用",h:"企業誘致、中小企業や農林水産業の支援、働く場づくり"},
+ {v:"防災・減災",h:"地震・豪雨などへの備え、避難体制、堤防や道路の強化"},
+ {v:"交通・インフラ",h:"道路・橋・バスなどの公共交通、島内外へのアクセス"},
+ {v:"人口減少・地域活性化",h:"移住・定住の促進、若者の流出対策、空き家の活用"},
+ {v:"観光・文化・スポーツ",h:"観光誘客、文化施設、スポーツ振興"},
+ {v:"情報公開・県政の透明性",h:"県の決定過程や資料を公開し、県民が確認できるようにすること"}
+];
+const LACK = [
+ {v:"情報公開・説明責任",h:"県の判断や行動の理由を、県民にわかるように示すこと"},
+ {v:"県民との対話・現場の声",h:"住民や市町、現場の職員の意見を聞く機会"},
+ {v:"組織のガバナンス・内部統制",h:"不正やミスを防ぎ、組織を適正に運営する仕組み"},
+ {v:"議会のチェック機能",h:"議会が県の仕事を監視し、必要な是正を求める力"},
+ {v:"財政の健全性",h:"収入と支出のバランス、借金の抑制"},
+ {v:"淡路島など地域への目配り",h:"神戸・阪神地域以外の課題への対応"},
+ {v:"職員が意見を言える職場環境",h:"県職員が上司や知事に意見・通報しやすい雰囲気"},
+ {v:"県政への信頼回復",h:"県と県民、県と議会の信頼関係の立て直し"}
+];
+const S_EVAL = ["評価しない","あまり評価しない","どちらとも","やや評価する","評価する"];
+const S_ENOUGH = ["不十分","やや不十分","どちらとも","やや十分","十分"];
+
+/* ===== 質問 =====
+ topic: governor=知事の県政運営 / whistle=告発文書問題 / assembly=県議会の対応 / member=県議会議員の活動 / priority=政策の優先順位 / local=地域課題
+ who: 質問の対象（画面に表示。知事と議会の混同を防ぐ） */
+const Q = {
+ quick:[
+  {id:"q1",topic:"governor",who:"対象：知事",type:"scale",labels:S_EVAL,q:"斎藤元彦知事の県政運営を、どう評価しますか。"},
+  {id:"q2",topic:"whistle",who:"対象：知事",type:"scale",labels:S_ENOUGH,q:"告発文書問題をめぐる知事の対応は十分だったと思いますか。",help:"告発文書問題の経緯は、トップページの「背景解説」で確認できます。"},
+  {id:"q3",topic:"member",who:"対象：県議会",type:"scale",labels:S_EVAL,q:"過去4年間の兵庫県議会の活動を評価しますか。"},
+  {id:"q4",topic:"assembly",who:"対象：県議会",type:"scale",labels:S_EVAL,q:"同問題に対する県議会の対応（百条委員会の設置、不信任決議など）を評価しますか。",help:"県議会は百条委員会を設置して調査し、2024年9月には知事への不信任決議を可決しました。知事への評価とは別に、議会の対応そのものをどう見るかを答えてください。"},
+  {id:"q5",topic:"priority",who:"対象：知事の政策",type:"single",q:"斎藤知事が進めた政策のうち、最も評価するものは何ですか。",opts:POLICIES.concat([{v:"評価するものはない",h:""}]),other:true},
+  {id:"q6",topic:"priority",who:"対象：次の県議",type:"multi",max:3,q:"次の県議会議員に、最初に取り組んでほしい政策は何ですか。（3つまで）",opts:POLICIES,other:true},
+  {id:"q7",topic:"priority",who:"対象：県政全般",type:"single",q:"現在の兵庫県政に、最も不足しているものは何ですか。",opts:LACK,other:true}
+ ],
+ deep:[
+  {id:"d1",topic:"governor",who:"対象：知事",type:"scale",labels:S_EVAL,q:"斎藤知事の県政運営を、総合的にどう評価しますか。"},
+  {id:"d2",topic:"whistle",who:"対象：知事",type:"scale",labels:S_ENOUGH,q:"告発文書問題における、県（知事）の初期対応は適切だったと思いますか。",help:"2024年3月に文書が出た後、県は通報者を特定し、内部調査をして懲戒処分としました。県は「公益通報の対象外」と判断しています。この一連の初期対応についての評価です。"},
+  {id:"d3",topic:"whistle",who:"対象：知事",type:"scale",labels:S_ENOUGH,q:"知事の県民への説明は十分だったと思いますか。"},
+  {id:"d4",topic:"whistle",who:"対象：県（知事・県庁）",type:"scale",labels:S_EVAL,q:"第三者調査委員会などの調査結果を踏まえた、県の対応を評価しますか。",help:"2025年3月に第三者調査委員会が報告書を公表し、県の対応を公益通報者保護法に照らして「違法」と認定しました。知事は報告を「重く受け止める」とする一方、文書の内容については従来の認識を示しました。報告後の県の対応についての評価です。"},
+  {id:"d5",topic:"governor",who:"対象：知事",type:"single",q:"今後、知事に最も求めることは何ですか。",opts:[
+    {v:"県民への丁寧な説明",h:""},{v:"再発防止・内部統制の整備",h:"通報や相談が適正に扱われ、不正やミスを防ぐ仕組みをつくること"},
+    {v:"政策の着実な実行",h:""},{v:"県議会との関係改善",h:""},{v:"情報公開の徹底",h:""},{v:"現状のままでよい",h:""}],other:true},
+  {id:"d6",topic:"member",who:"対象：県議会全体",type:"scale",labels:S_EVAL,q:"過去4年間の県議会全体の活動を評価しますか。",help:"条例の制定、予算の審査、知事への質問・監視など、県議会がしてきた仕事全体への評価です。告発文書問題への対応は次の質問で別に尋ねます。"},
+  {id:"d7",topic:"assembly",who:"対象：県議会",type:"scale",labels:S_EVAL,q:"告発文書問題における、県議会の対応を評価しますか。",help:"百条委員会による調査、報告書のとりまとめ、不信任決議の可決などが対象です。知事の対応ではなく、議会の対応への評価です。"},
+  {id:"d8",topic:"member",who:"対象：洲本市選挙区の県議",type:"scale",labels:S_EVAL,q:"洲本市選挙区の県議の、過去4年間の活動を評価しますか。",help:"活動が分からない場合は、無理に答えず「判断できない・情報不足」を選んでください。"},
+  {id:"d9",topic:"member",who:"対象：次の県議",type:"multi",max:2,q:"次の県議に求める役割は何ですか。（2つまで）",opts:[
+    {v:"知事・県へのチェック（監視）",h:"県の仕事や予算をきびしく確認し、おかしな点を正す"},
+    {v:"政策の提案",h:"条例案や新しい施策を自分から提案する"},
+    {v:"地域の声を県政に届ける",h:"住民の要望を聞き、県に伝える"},
+    {v:"予算・事業の確保（陳情）",h:"淡路島のための事業や予算を県に求める"},
+    {v:"県民への情報発信",h:"議会で何が決まったかを、わかりやすく伝える"},
+    {v:"議会内の調整・合意づくり",h:"会派の違いを越えて話をまとめる"}],other:true},
+  {id:"d10",topic:"priority",who:"対象：知事の政策",type:"single",q:"斎藤知事の4年間の政策のうち、最も評価するものは何ですか。",opts:POLICIES.concat([{v:"評価するものはない",h:""}]),other:true},
+  {id:"d11",topic:"priority",who:"対象：知事の政策",type:"multi",max:3,q:"見直し・改善が必要だと思う政策は何ですか。（3つまで）",opts:POLICIES.concat([{v:"特にない",h:""}]),other:true},
+  {id:"d12",topic:"local",who:"対象：洲本市・淡路島",type:"multi",max:3,q:"洲本市・淡路島の最重要課題は何ですか。（3つまで）",opts:[
+    {v:"人口減少・若者の流出",h:""},{v:"医療・救急体制",h:"病院の存続や、夜間・救急の対応"},
+    {v:"島内外の交通・アクセス",h:"路線バス、本州四国連絡橋、フェリーなど"},{v:"子育て・教育",h:""},
+    {v:"防災（南海トラフ地震など）",h:"津波・地震・豪雨への備え"},{v:"農業・漁業・地場産業",h:""},
+    {v:"観光",h:""},{v:"高齢者の暮らし・福祉",h:""},{v:"空き家・インフラの老朽化",h:""}],other:true},
+  {id:"d13",topic:"priority",who:"対象：次の県議",type:"multi",max:3,q:"当選した県議に、最初に取り組んでほしい政策は何ですか。（3つまで）",opts:POLICIES,other:true},
+  {id:"d14",topic:"priority",who:"対象：県政全般",type:"single",q:"現在の兵庫県政に、最も不足しているものは何ですか。",opts:LACK,other:true}
+ ]
+};
+const TOPICS = {
+ governor:"斎藤知事の県政運営に対する考え方",
+ whistle:"告発文書問題への評価",
+ assembly:"県議会の対応への評価",
+ member:"県議会議員の活動への評価",
+ priority:"政策の優先順位",
+ local:"地域課題への考え方"
+};
+const MODES = {quick:{name:"さくっと診断",time:"約2〜3分"},deep:{name:"じっくり診断",time:"約7〜10分"}};
+
+/* ===== ユーティリティ ===== */
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function linkTerms(s){
+  let t=esc(s);
+  const re=new RegExp(TERMS.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g");
+  return t.replace(re,m=>`<button type="button" class="term" data-term="${m}" aria-label="${m}の意味">${m}</button>`);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".term"); if(!b) return;
+  $("#dlgT").textContent=b.dataset.term; $("#dlgB").textContent=GLOSSARY[b.dataset.term]; $("#dlg").showModal();
+});
+
+/* ===== 画面：スタート ===== */
+let mode=null, idx=0, ans={}, memo="";
+function start(){
+  mode=null; idx=0; ans={}; memo="";
+  app.innerHTML=`
+  <details class="bg"><summary>先に読む：告発文書問題とは（背景解説）</summary>
+    <p class="small">報道・公的文書をもとにした要約です。最終確認：${BG_UPDATED}。最新の状況は県・県議会の公式発表などで確認してください。</p>
+    <ul class="tl">
+      <li><b>2024年3月</b>当時の西播磨県民局長だった男性が、知事のパワハラ疑惑など7項目を挙げた文書を関係者に送付。</li>
+      <li><b>2024年4月〜</b>県は通報者を特定し、内部調査のうえ、文書を「誹謗中傷性が高い」として懲戒処分（停職3か月）に。県は、この文書は公益通報の対象外と判断。</li>
+      <li><b>2024年6月〜</b>調査の中立性に疑問の声。県議会は<button type="button" class="term" data-term="百条委員会">百条委員会</button>を設置。県も第三者委員会を設置。元局長は7月に亡くなる。</li>
+      <li><b>2024年9月</b>県議会が知事への<button type="button" class="term" data-term="不信任決議">不信任決議</button>を可決。知事は<button type="button" class="term" data-term="失職">失職</button>。</li>
+      <li><b>2024年11月</b>出直しの知事選で斎藤氏が再選。</li>
+      <li><b>2025年3月</b>百条委員会が「県の対応は公益通報者保護法違反の可能性」とする報告書を取りまとめ。第三者委員会は、知事のパワハラを認定し、県の対応を同法に照らして「違法」と判断。</li>
+    </ul>
+    <div class="two">
+      <div><h3>県（知事）側の説明</h3>報告を重く受け止めるとしつつ、文書の内容は誹謗中傷性が高いという従来の認識を示してきた。情報漏えいへの自身の指示は否定している。</div>
+      <div><h3>調査委員会などの指摘</h3>告発内容を調べずに作成者を捜したことなどを問題視。百条委員会は「一定の事実が確認された」、第三者委員会はパワハラの事実を認定。</div>
+    </div>
+    <p class="small">この解説は評価を示すものではありません。どう受け止めるかは、あなたの判断です。</p>
+  </details>
+  <h2>診断を選ぶ</h2>
+  <div class="modes">
+    ${Object.entries(MODES).map(([k,m])=>`<button class="mode" data-mode="${k}"><b>${m.name}</b><span>${m.time}・${Q[k].length}問</span></button>`).join("")}
+  </div>
+  <p class="small">分からない質問は「判断できない・情報不足」を選べます。回答は、AI分析のためGoogleのGemini APIに送信されますが、名前などの個人情報は取得せず、サーバーにも保存しません。</p>`;
+  app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;idx=0;ans={};render()});
+}
+
+/* ===== 画面：質問 ===== */
+function render(){
+  const list=Q[mode], total=list.length;
+  if(idx>=total) return memoScreen();
+  const q=list[idx], a=ans[q.id]||{};
+  let body="";
+  if(q.type==="scale"){
+    body=`<div class="scale" role="group" aria-label="5段階">${q.labels.map((l,i)=>`<button class="opt" data-v="${esc(l)}" aria-pressed="${a.v===l}"><b>${i+1}</b>${esc(l)}</button>`).join("")}</div>`;
+  }else{
+    body=`<div class="opts">${q.opts.map(o=>{const on=q.type==="multi"?(a.v||[]).includes(o.v):a.v===o.v;
+      return `<button class="opt" data-v="${esc(o.v)}" aria-pressed="${on}">${esc(o.v)}${o.h?`<small>${esc(o.h)}</small>`:""}</button>`}).join("")}</div>`;
+    if(q.other) body+=`<input type="text" id="other" maxlength="200" placeholder="その他（自由記述）" value="${esc(a.other||"")}">`;
+  }
+  body+=`<div class="opts" style="margin-top:10px"><button class="opt unk" data-unk="1" aria-pressed="${!!a.unk}">判断できない・情報不足</button></div>`;
+  app.innerHTML=`
+    <p class="small">${MODES[mode].name}　${idx+1} / ${total}</p>
+    <div class="bar"><i style="width:${(idx/total)*100}%"></i></div>
+    <span class="who">${esc(q.who)}</span>
+    <p class="q">${linkTerms(q.q)}</p>
+    ${q.help?`<details class="help"><summary>この質問の補足</summary><p>${linkTerms(q.help)}</p></details>`:""}
+    ${body}
+    <div class="nav"><button class="btn ghost" id="back">戻る</button><button class="btn" id="next">${idx+1===total?"次へ":"次へ"}</button></div>`;
+  const cur=()=>ans[q.id]||(ans[q.id]={});
+  const refresh=()=>{const c=ans[q.id]||{};$("#next").disabled=!(c.unk||(q.type==="multi"?(c.v||[]).length||c.other:c.v||c.other))};
+  app.querySelectorAll(".opt[data-v]").forEach(b=>b.onclick=()=>{
+    const c=cur(); c.unk=false; const v=b.dataset.v;
+    if(q.type==="multi"){c.v=c.v||[]; const i=c.v.indexOf(v); if(i>=0)c.v.splice(i,1); else if(c.v.length<q.max)c.v.push(v);}
+    else{c.v=v;c.other=""; if($("#other"))$("#other").value=""}
+    render2();
+  });
+  const render2=()=>{const s=window.scrollY;render();window.scrollTo(0,s)};
+  app.querySelector("[data-unk]").onclick=()=>{ans[q.id]={unk:true};render2()};
+  const oth=$("#other"); if(oth) oth.oninput=()=>{const c=cur();c.unk=false;c.other=oth.value.trim(); if(q.type==="single"&&c.other)c.v="";refresh()};
+  $("#back").onclick=()=>{ if(idx===0) start(); else {idx--;render();window.scrollTo(0,0)} };
+  $("#next").onclick=()=>{idx++;render();window.scrollTo(0,0)};
+  refresh();
+}
+
+function memoScreen(){
+  app.innerHTML=`
+    <div class="bar"><i style="width:100%"></i></div>
+    <p class="q">最後に、補足があれば書いてください（任意）</p>
+    <p class="small">候補者に聞きたいこと、重視していることなど。個人名・連絡先は書かないでください。</p>
+    <textarea id="memo" rows="4" maxlength="500">${esc(memo)}</textarea>
+    <div class="nav"><button class="btn ghost" id="back">戻る</button><button class="btn" id="go">結果を見る</button></div>`;
+  $("#back").onclick=()=>{idx=Q[mode].length-1;render()};
+  $("#go").onclick=()=>{memo=$("#memo").value.trim();result()};
+}
+
+/* ===== 回答の整理 ===== */
+function fmt(a){ if(!a||a.unk) return null; const p=[]; if(Array.isArray(a.v))p.push(...a.v); else if(a.v)p.push(a.v); if(a.other)p.push("その他："+a.other); return p.join("、")||null }
+function payload(){
+  return Q[mode].map(q=>({id:q.id,topic:q.topic,target:q.who.replace("対象：",""),question:q.q,answer:fmt(ans[q.id]),unknown:!fmt(ans[q.id])}));
+}
+
+/* ===== 画面：結果 ===== */
+async function result(){
+  const pl=payload();
+  const mine=Object.entries(TOPICS).map(([k,t])=>{
+    const rows=pl.filter(x=>x.topic===k);
+    return `<div class="card"><h3>${t}</h3>${rows.length?rows.map(r=>`<p class="ans"><b>${esc(r.question)}</b><br>${r.answer?esc(r.answer):'<span class="small">判断できない・情報不足</span>'}</p>`).join(""):'<p class="small">この診断では質問がありません。</p>'}<div class="ai" data-k="${k}"></div></div>`}).join("");
+  app.innerHTML=`<h2>${MODES[mode].name}の結果</h2>
+    <p class="notice">順位付けや投票先の推薦ではありません。候補者の公開情報・本人回答に根拠がある項目だけを照合し、根拠がない項目は「情報不足」と表示します。知事への評価と県議会への評価は、別の項目として分析します。</p>
+    <p id="status" class="small">AIが分析中です…（30秒ほどかかることがあります）</p>
+    ${mine}
+    <div class="nav"><button class="btn" id="again">もう一度診断する</button></div>`;
+  $("#again").onclick=start;
+  if(!GAS_URL){$("#status").textContent="AI分析は未設定です。あなたの回答の整理のみ表示しています。";return}
+  try{
+    const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({action:"analyzeDiagnosis",mode,answers:pl,memo})});
+    const d=await r.json(); if(!d.ok) throw new Error(d.error||"error");
+    $("#status").textContent=d.updated?`候補者情報の最終更新：${d.updated}`:"";
+    if(d.sample) $("#status").insertAdjacentHTML("afterend",`<p class="notice" style="background:var(--warn-l);border-color:var(--warn)">表示中の候補者は<b>架空のサンプルデータ</b>です。実在の候補者・政党とは関係ありません。</p>`);
+    d.sections.forEach(s=>{
+      const box=app.querySelector(`.ai[data-k="${s.key}"]`); if(!box) return;
+      box.innerHTML=`<div class="cand"><h3>AIによる整理</h3><p>${esc(s.userView)}</p>
+        ${(s.candidates||[]).map(c=>`<div class="cand"><b>${esc(c.name)}</b>
+          <span class="tag ${c.status==="matched"?"ok":"ng"}">${c.status==="matched"?"照合できた":"情報不足"}</span>
+          ${c.status==="matched"?`<dl><dt>共通点</dt><dd>${esc(c.common||"—")}</dd><dt>相違点</dt><dd>${esc(c.different||"—")}</dd><dt>根拠</dt><dd class="small">${esc(c.basis)}</dd></dl>`:`<p class="small">この項目について、公開情報・本人回答が確認できていません。</p>`}</div>`).join("")}</div>`;
+    });
+    if(d.note) app.insertAdjacentHTML("beforeend",`<p class="small">${esc(d.note)}</p>`);
+  }catch(err){
+    $("#status").textContent="AI分析を取得できませんでした。時間をおいて、もう一度お試しください。上の回答整理は、そのままお使いいただけます。";
+  }
+}
+start();
+</script>
+</body>
+</html>
