@@ -1,0 +1,33 @@
+{
+  "sample": true,
+  "updated": "サンプルデータ（架空）",
+  "candidates": [
+    {
+      "name": "候補者A（サンプル）",
+      "positions": {
+        "governor": {"text": "県政運営は、財政の立て直しなど評価できる点がある一方、県民への説明の面では改善の余地があると考えている。", "source": "self", "url": "https://example.com/sample/a"},
+        "whistle": {"text": "告発文書問題では、通報者を守る仕組みの整備と、調査結果を踏まえた再発防止を県に求める。", "source": "self", "url": "https://example.com/sample/a"},
+        "assembly": {"text": "県議会の百条委員会による調査は必要な対応だったと考える。ただし、議会内の議論の進め方には課題があった。", "source": "public", "url": "https://example.com/sample/a-news"},
+        "member": {"text": "知事や県へのチェック機能を強め、予算の使い道を丁寧に確認する議員活動をしたい。", "source": "self", "url": "https://example.com/sample/a"},
+        "priority": {"text": "最優先は医療・福祉。次に防災・減災と、情報公開の徹底を掲げる。", "source": "self", "url": "https://example.com/sample/a"},
+        "local": {"text": "淡路島では救急・医療体制の維持と、島内の公共交通の確保が最重要課題と考える。", "source": "self", "url": "https://example.com/sample/a"}
+      }
+    },
+    {
+      "name": "候補者B（サンプル）",
+      "positions": {
+        "governor": {"text": "知事の政策実行力は評価するが、組織運営の面では内部統制を強める必要があると考える。", "source": "self", "url": "https://example.com/sample/b"},
+        "whistle": {"text": "県の初期対応には課題があったと考える。第三者委員会の指摘を重く受け止め、県に具体的な改善を求める。", "source": "public", "url": "https://example.com/sample/b-news"},
+        "priority": {"text": "子育て・教育支援と、人口減少対策を最優先に掲げる。", "source": "self", "url": "https://example.com/sample/b"},
+        "local": {"text": "若者の島外流出と空き家の増加への対策が、淡路島の最重要課題と考える。", "source": "self", "url": "https://example.com/sample/b"}
+      }
+    },
+    {
+      "name": "候補者C（サンプル）",
+      "positions": {
+        "member": {"text": "地域の声を県に届け、淡路島の事業や予算を確保する活動に力を入れたい。", "source": "self", "url": "https://example.com/sample/c"},
+        "priority": {"text": "産業・雇用と、交通・インフラの整備を重視する。", "source": "self", "url": "https://example.com/sample/c"}
+      }
+    }
+  ]
+}
