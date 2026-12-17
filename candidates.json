@@ -1,33 +1,125 @@
-{
-  "sample": true,
-  "updated": "サンプルデータ（架空）",
-  "candidates": [
-    {
-      "name": "候補者A（サンプル）",
-      "positions": {
-        "governor": {"text": "県政運営は、財政の立て直しなど評価できる点がある一方、県民への説明の面では改善の余地があると考えている。", "source": "self", "url": "https://example.com/sample/a"},
-        "whistle": {"text": "告発文書問題では、通報者を守る仕組みの整備と、調査結果を踏まえた再発防止を県に求める。", "source": "self", "url": "https://example.com/sample/a"},
-        "assembly": {"text": "県議会の百条委員会による調査は必要な対応だったと考える。ただし、議会内の議論の進め方には課題があった。", "source": "public", "url": "https://example.com/sample/a-news"},
-        "member": {"text": "知事や県へのチェック機能を強め、予算の使い道を丁寧に確認する議員活動をしたい。", "source": "self", "url": "https://example.com/sample/a"},
-        "priority": {"text": "最優先は医療・福祉。次に防災・減災と、情報公開の徹底を掲げる。", "source": "self", "url": "https://example.com/sample/a"},
-        "local": {"text": "淡路島では救急・医療体制の維持と、島内の公共交通の確保が最重要課題と考える。", "source": "self", "url": "https://example.com/sample/a"}
-      }
-    },
-    {
-      "name": "候補者B（サンプル）",
-      "positions": {
-        "governor": {"text": "知事の政策実行力は評価するが、組織運営の面では内部統制を強める必要があると考える。", "source": "self", "url": "https://example.com/sample/b"},
-        "whistle": {"text": "県の初期対応には課題があったと考える。第三者委員会の指摘を重く受け止め、県に具体的な改善を求める。", "source": "public", "url": "https://example.com/sample/b-news"},
-        "priority": {"text": "子育て・教育支援と、人口減少対策を最優先に掲げる。", "source": "self", "url": "https://example.com/sample/b"},
-        "local": {"text": "若者の島外流出と空き家の増加への対策が、淡路島の最重要課題と考える。", "source": "self", "url": "https://example.com/sample/b"}
-      }
-    },
-    {
-      "name": "候補者C（サンプル）",
-      "positions": {
-        "member": {"text": "地域の声を県に届け、淡路島の事業や予算を確保する活動に力を入れたい。", "source": "self", "url": "https://example.com/sample/c"},
-        "priority": {"text": "産業・雇用と、交通・インフラの整備を重視する。", "source": "self", "url": "https://example.com/sample/c"}
-      }
+/**
+ * さくっと診断／じっくり診断 のAI分析（GAS）
+ * 既存の doPost(e) の先頭に次の分岐を足してください：
+ *   const body = JSON.parse(e.postData.contents);
+ *   if (body.action === 'analyzeDiagnosis') return handleDiagnosis_(body);
+ *
+ * 候補者データ：GitHub Pages に candidates.json を置く（公開情報・本人回答のみ）
+ * {
+ *  "sample":true,   ← サンプルデータのときだけ true（本番では削除）
+ *  "updated":"2027-03-01",
+ *  "candidates":[{
+ *    "name":"候補者名",
+ *    "positions":{
+ *      "governor":{"text":"…","source":"self|public","url":"https://…"},
+ *      "whistle":{…}, "assembly":{…}, "member":{…}, "priority":{…}, "local":{…}
+ *    }}]}
+ * 書かれていない項目は「情報不足」として扱われます。
+ */
+// 上から順に試す。1つ目が混雑・エラー・存在しないときは、次のモデルに自動で切り替える。
+// 使えるモデル名は Google AI Studio で確認して、ここを書き換える。
+const DIAG_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+const CANDIDATES_URL = 'https://ankatsu-digital.github.io/senkyo-2027/candidates.json';
+const DIAG_TOPICS = {
+  governor: '斎藤知事の県政運営に対する考え方',
+  whistle: '告発文書問題への評価',
+  assembly: '県議会の対応への評価',
+  member: '県議会議員の活動への評価',
+  priority: '政策の優先順位',
+  local: '地域課題への考え方'
+};
+
+function handleDiagnosis_(body) {
+  try {
+    const answers = (body.answers || []).slice(0, 30).map(a => ({
+      topic: String(a.topic), target: String(a.target).slice(0, 40),
+      question: String(a.question).slice(0, 200),
+      answer: a.answer ? String(a.answer).slice(0, 300) : null
+    }));
+    const memo = String(body.memo || '').slice(0, 500);
+    let cj = { updated: '', candidates: [] }, loadErr = '';
+    if (body.candidates && body.candidates.candidates) cj = body.candidates;
+    else try {
+      const r = UrlFetchApp.fetch(CANDIDATES_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
+      const code = r.getResponseCode();
+      if (code !== 200) loadErr = '候補者データを読み込めませんでした（HTTP ' + code + '）。CANDIDATES_URL を確認してください。';
+      else cj = JSON.parse(r.getContentText().replace(/^\uFEFF/, ''));
+    } catch (e) { loadErr = '候補者データの形式を読み取れませんでした：' + String(e).slice(0, 80); }
+    const cands = cj.candidates || [];
+
+    const prompt =
+`あなたは兵庫県議会議員選挙（洲本市選挙区）の政策マッチング分析を行う中立的なアシスタントです。
+次の6項目を、必ず別々に分析してください。
+${Object.entries(DIAG_TOPICS).map(([k, v]) => `- ${k}：${v}`).join('\n')}
+
+【厳守ルール】
+1. 「知事への評価（governor, whistle）」と「県議会への評価（assembly, member）」を絶対に混同しない。質問の対象（target）を確認し、別の項目の回答を流用しない。
+2. userView：その項目に属する回答だけから、利用者の考えを1〜3文で整理する。「判断できない」(answer=null) は「判断を保留している」と書き、推測で補わない。回答がない項目は「この診断では質問がありませんでした」とする。
+3. candidates：候補者データの positions[項目] に text がある場合のみ status="matched" とし、common（共通点）と different（相違点）を、その text の内容だけを根拠に書く。basis には、根拠とした text の要点と source（本人回答／公開情報）を書く。
+3b. matched の場合は closeness も付ける。共通点が中心なら "close"、共通点と相違点が同程度なら "mixed"、相違点が中心なら "far"。これは項目ごとの内容の近さであり、候補者の優劣ではない。項目をまたいだ合計や平均は出さない。
+4. positions[項目] が無い、または利用者の回答と比べられない場合は status="insufficient" とし、common/different/basis は空にする。想像で補わない。
+5. 順位や点数は画面側で別に計算するため、あなたは出さない。優劣の評価、投票先の推薦、「合っている／合っていない」といった断定は一切しない。共通点と相違点を事実として述べるだけにする。
+6. 特定の政党・候補者・立場に肩入れする表現、感情的な表現を使わない。
+7. 出力はJSONのみ。形式：
+{"sections":[{"key":"governor","userView":"…","candidates":[{"name":"…","status":"matched|insufficient","closeness":"close|mixed|far","common":"…","different":"…","basis":"…"}]}, …6項目すべて…]}
+
+【利用者の回答】
+${JSON.stringify(answers)}
+【利用者の補足（参考。分析の根拠には使わない）】
+${memo}
+【候補者データ】
+${JSON.stringify(cands.map(c => ({ name: c.name, positions: c.positions || {}, notes: c.notes || {} })))}`;
+
+    const parsed = callGeminiJson_(prompt);
+    const names = cands.map(c => c.name);
+    const sections = Object.keys(DIAG_TOPICS).map(key => {
+      const s = (parsed.sections || []).find(x => x.key === key) || {};
+      const byName = {};
+      (s.candidates || []).forEach(c => byName[c.name] = c);
+      return {
+        key, userView: String(s.userView || ''),
+        candidates: names.map(n => {
+          const c = byName[n] || {};
+          const pos = ((cands.find(x => x.name === n) || {}).positions || {})[key];
+          // 根拠データが無い、または basis が空なら必ず「情報不足」に落とす
+          const ok = c.status === 'matched' && pos && pos.text && c.basis;
+          return ok ? { name: n, status: 'matched', closeness: ['close','mixed','far'].indexOf(c.closeness) >= 0 ? c.closeness : 'mixed', common: c.common || '', different: c.different || '', basis: c.basis }
+                    : { name: n, status: 'insufficient' };
+        })
+      };
+    });
+    return diagOut_({ ok: true, sample: !!cj.sample, updated: cj.updated || '', sections,
+      note: loadErr || (names.length ? '' : '候補者の公開情報・本人回答がまだ登録されていないため、候補者との照合はできません。') });
+  } catch (err) {
+    return diagOut_({ ok: false, error: String(err) });
+  }
+}
+
+function callGeminiJson_(prompt) {
+  const key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  const payload = { contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 } };
+  let lastErr = '';
+  for (let m = 0; m < DIAG_MODELS.length; m++) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + DIAG_MODELS[m] + ':generateContent?key=' + key;
+    for (let i = 0; i < 2; i++) {            // 同じモデルで最大2回
+      try {
+        const r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json',
+          payload: JSON.stringify(payload), muteHttpExceptions: true });
+        const code = r.getResponseCode();
+        if (code === 200) {
+          let t = JSON.parse(r.getContentText()).candidates[0].content.parts[0].text;
+          return JSON.parse(t.replace(/^```json|```$/g, '').trim());
+        }
+        lastErr = DIAG_MODELS[m] + ' ' + code;
+        if ([429, 500, 503].indexOf(code) < 0) break;   // 一時的でないエラーは次のモデルへ
+        Utilities.sleep(1500);
+      } catch (e) { lastErr = DIAG_MODELS[m] + ' ' + String(e).slice(0, 60); break; }
     }
-  ]
+  }
+  throw new Error('AIが使えませんでした：' + lastErr);
+}
+
+function diagOut_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
